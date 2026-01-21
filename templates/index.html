@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TOPSIS Mission Console</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            height: 100vh;
+            overflow: hidden;
+            font-family: "Segoe UI", Arial;
+            background: radial-gradient(circle at bottom, #020111 0%, #000000 70%);
+            color: white;
+        }
+
+        /* ---------- STARFIELD ---------- */
+        canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+        }
+
+        /* ---------- NEBULA FOG ---------- */
+        .nebula {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 30% 40%, rgba(0,255,255,0.08), transparent 40%),
+                        radial-gradient(circle at 70% 60%, rgba(255,0,200,0.08), transparent 40%);
+            filter: blur(60px);
+            z-index: 1;
+        }
+
+        /* ---------- ORBIT SYSTEM ---------- */
+        .orbit-system {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            left: 8%;
+            z-index: 2;
+        }
+
+        .orbit-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px dashed rgba(0,255,255,0.3);
+            animation: spin 40s linear infinite;
+        }
+
+        .planet {
+            position: absolute;
+            top: 90px;
+            left: 90px;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #66ffff, #003333);
+            box-shadow:
+                inset -15px -15px 30px rgba(0,0,0,0.6),
+                0 0 40px rgba(0,255,255,0.9);
+            animation: rotate 20s linear infinite;
+        }
+
+        .ring {
+            position: absolute;
+            top: 50px;
+            left: -50px;
+            width: 220px;
+            height: 25px;
+            border-radius: 50%;
+            border: 3px solid rgba(0,255,255,0.7);
+            transform: rotate(20deg);
+            box-shadow: 0 0 15px rgba(0,255,255,0.8);
+        }
+
+        .moon-orbit {
+            position: absolute;
+            inset: 30px;
+            border-radius: 50%;
+            animation: spin 12s linear infinite reverse;
+        }
+
+        .moon {
+            position: absolute;
+            top: 0;
+            left: 125px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff, #aaa);
+            box-shadow: 0 0 10px white;
+        }
+
+        /* ---------- SECOND PLANET ---------- */
+        .planet2 {
+            position: absolute;
+            bottom: 15%;
+            right: 10%;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 30% 30%, #ffdd88, #aa5500),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(255,255,255,0.1) 0px,
+                    rgba(255,255,255,0.1) 4px,
+                    rgba(0,0,0,0.2) 6px
+                );
+            box-shadow:
+                inset -20px -20px 30px rgba(0,0,0,0.6),
+                0 0 50px rgba(255,200,0,0.9);
+            animation: rotate 28s linear infinite reverse;
+            z-index: 2;
+        }
+
+        /* ---------- MAIN CONSOLE ---------- */
+        .console {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 460px;
+            padding: 35px;
+            background: rgba(15, 25, 40, 0.75);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            box-shadow:
+                0 0 40px rgba(0,255,255,0.7),
+                inset 0 0 30px rgba(0,0,0,0.6);
+            animation: appear 1.8s ease forwards;
+            z-index: 5;
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.2) rotate(180deg);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+            }
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            letter-spacing: 3px;
+            color: #00ffff;
+        }
+
+        /* ---------- INPUT UX ---------- */
+        .field {
+            position: relative;
+            margin-top: 25px;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 12px 10px;
+            border-radius: 10px;
+            border: none;
+            outline: none;
+            background: rgba(255,255,255,0.15);
+            color: white;
+            font-size: 14px;
+        }
+
+        .field label {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            color: #aaa;
+            font-size: 13px;
+            transition: 0.3s;
+            pointer-events: none;
+        }
+
+        .field input:focus + label,
+        .field input:not(:placeholder-shown) + label {
+            top: -10px;
+            left: 8px;
+            font-size: 11px;
+            color: #00ffff;
+        }
+
+        /* ---------- FILE DROP ---------- */
+        .file-box {
+            margin-top: 20px;
+            padding: 25px;
+            border: 2px dashed rgba(0,255,255,0.6);
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 15px;
+        }
+
+        .file-box:hover {
+            background: rgba(0,255,255,0.1);
+            box-shadow: 0 0 20px #00ffff;
+        }
+
+        .file-box input { display: none; }
+
+        /* ---------- BUTTON ---------- */
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 35px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(90deg, #00ffff, #00ff99);
+            color: black;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px #00ffff;
+        }
+
+        /* ---------- LOADING & MESSAGE ---------- */
+        .loading {
+            display: none;
+            margin-top: 25px;
+            text-align: center;
+            color: #00ffff;
+            font-weight: bold;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            50% { opacity: 1; }
+            100% { opacity: 0.3; }
+        }
+
+        .message {
+            margin-top: 20px;
+            text-align: center;
+            color: #00ff99;
+            font-weight: bold;
+            text-shadow: 0 0 15px #00ff99;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="stars"></canvas>
+<div class="nebula"></div>
+
+<!-- ORBIT PLANET SYSTEM -->
+<div class="orbit-system">
+    <div class="orbit-ring"></div>
+
+    <div class="planet">
+        <div class="ring"></div>
+    </div>
+
+    <div class="moon-orbit">
+        <div class="moon"></div>
+    </div>
+</div>
+
+<!-- SECOND PLANET -->
+<div class="planet2"></div>
+
+<!-- MAIN CONSOLE -->
+<div class="console">
+    <h2>🚀 TOPSIS MISSION CONSOLE</h2>
+
+    <form method="POST" enctype="multipart/form-data" onsubmit="showLoading()">
+
+        <div class="file-box" onclick="document.getElementById('file').click()">
+            📂 Drop or Select CSV File
+            <input type="file" id="file" name="file" required>
+        </div>
+
+        <div class="field">
+            <input type="text" name="weights" placeholder=" " required>
+            <label>Weights (1,1,1,1)</label>
+        </div>
+
+        <div class="field">
+            <input type="text" name="impacts" placeholder=" " required>
+            <label>Impacts (+,+,+,+)</label>
+        </div>
+
+        <div class="field">
+            <input type="email" name="email" placeholder=" " required>
+            <label>Email Address</label>
+        </div>
+
+        <button type="submit">✨ Launch Evaluation</button>
+
+        <div class="loading" id="loading">🚀 Computing rankings across the galaxy...</div>
+
+        {% if message %}
+            <div class="message">{{ message }}</div>
+        {% endif %}
+    </form>
+</div>
+
+<script>
+/* ---------- STARFIELD ---------- */
+const canvas = document.getElementById("stars");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let stars = [];
+for (let i = 0; i < 300; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8,
+        d: Math.random() * 0.8
+    });
+}
+
+function drawStars() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "white";
+
+    stars.forEach(s => {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        s.y += s.d;
+        if (s.y > canvas.height) {
+            s.y = 0;
+            s.x = Math.random() * canvas.width;
+        }
+    });
+
+    requestAnimationFrame(drawStars);
+}
+
+drawStars();
+
+function showLoading() {
+    document.getElementById("loading").style.display = "block";
+}
+</script>
+
+</body>
+</html>
+
+
+
+
+
